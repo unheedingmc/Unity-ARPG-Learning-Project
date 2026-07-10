@@ -15,7 +15,13 @@ MonoBehaviour:
   skillName: Fireball
   skillType: 1
   cooldown: 0
-  damage: 30
   range: 10
-  projectilePrefab: {fileID: 5694733355177587295, guid: e85afa795f51f434a93f1503c1904ae2, type: 3}
-  speed: 10
+  _damage: 30
+  _throwDistance: 10
+  _explosionRadius: 1
+  _lifetime: 3
+  _launchHeight: 1
+  _projectilePrefab: {fileID: 4494733212150577799, guid: e85afa795f51f434a93f1503c1904ae2, type: 3}
+  _enemyLayer:
+    serializedVersion: 2
+    m_Bits: 256

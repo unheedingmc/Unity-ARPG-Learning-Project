@@ -1,8 +1,11 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [CreateAssetMenu(menuName = "Game/Skills/Slash")]
 public class SlashSkill : Skill
 {
+    [FormerlySerializedAs("damage")]
+    [SerializeField] private int _damage = 10;
     public float angle = 60f;
 
     public override void Execute(PlayerController controller)
@@ -27,7 +30,7 @@ public class SlashSkill : Skill
 
                 DamageSystem.DealDamage(
                     h,
-                    damage,
+                    _damage,
                     dir,
                     5f
                 );

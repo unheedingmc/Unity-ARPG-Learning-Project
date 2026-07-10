@@ -15,6 +15,6 @@ MonoBehaviour:
   skillName: 
   skillType: 0
   cooldown: 3
-  damage: 40
+  _damage: 40
   range: 2
   angle: 60
