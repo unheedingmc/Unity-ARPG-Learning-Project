@@ -7,8 +7,6 @@ public class FireballSkill : Skill
     private const float LaunchAngle = 45f;
 
     [Header("Fireball")]
-    [FormerlySerializedAs("damage")]
-    [SerializeField] private int _damage = 30;
     [SerializeField, Min(0.1f)] private float _throwDistance = 10f;
     [SerializeField, Min(0f)] private float _explosionRadius = 1f;
     [SerializeField, Min(0.1f)] private float _lifetime = 3f;
@@ -17,7 +15,6 @@ public class FireballSkill : Skill
     [SerializeField] private FireballProjectile _projectilePrefab;
     [SerializeField] private LayerMask _enemyLayer;
 
-    public int Damage => _damage;
     public float ThrowDistance => _throwDistance;
     public float ExplosionRadius => _explosionRadius;
     public float Lifetime => _lifetime;
@@ -51,9 +48,9 @@ public class FireballSkill : Skill
         forward.Normalize();
 
         Vector3 spawnPosition = controller.transform.position + Vector3.up * _launchHeight;
-        if (controller.firePoint != null)
+        if (controller.FirePoint != null)
         {
-            spawnPosition = controller.firePoint.position;
+            spawnPosition = controller.FirePoint.position;
             spawnPosition.y = Mathf.Max(spawnPosition.y, controller.transform.position.y + _launchHeight);
         }
 
@@ -77,7 +74,7 @@ public class FireballSkill : Skill
 
         projectile.Initialize(
             launchVelocity,
-            _damage,
+            Damage,
             _explosionRadius,
             _lifetime,
             _enemyLayer,

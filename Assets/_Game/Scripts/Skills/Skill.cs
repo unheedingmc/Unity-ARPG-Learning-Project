@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public enum SkillType
 {
@@ -9,10 +10,18 @@ public enum SkillType
 
 public abstract class Skill : ScriptableObject
 {
-    public string skillName;
+    [FormerlySerializedAs("skillName")]
+    [SerializeField] private string _skillName;
+    [FormerlySerializedAs("cooldown")]
+    [SerializeField, Min(0f)] private float _cooldown = 1f;
+    [FormerlySerializedAs("damage")]
+    [SerializeField, Min(0)] private int _damage = 10;
+
     public SkillType skillType;
 
-    public float cooldown = 1f;
-    public float range = 2f;
+    public string SkillName => _skillName;
+    public float Cooldown => _cooldown;
+    public int Damage => _damage;
+
     public abstract void Execute(PlayerController controller);
 }

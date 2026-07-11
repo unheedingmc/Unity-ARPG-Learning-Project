@@ -7,7 +7,18 @@ public class DashSkill : Skill
 
     public override void Execute(PlayerController controller)
     {
+        if (controller == null || controller.Input == null)
+        {
+            Debug.LogError("DashSkill requires a PlayerController with PlayerInput.");
+            return;
+        }
+
         Rigidbody rb = controller.GetComponent<Rigidbody>();
+        if (rb == null)
+        {
+            Debug.LogError("DashSkill requires a Rigidbody on the player.", controller);
+            return;
+        }
 
         // 🎯 优先使用输入方向
         Vector2 input = controller.Input.MoveInput;

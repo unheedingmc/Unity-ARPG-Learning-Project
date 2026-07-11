@@ -12,9 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3bd8371651135904782faa8c26396715, type: 3}
   m_Name: Dash
   m_EditorClassIdentifier: 
-  skillName: 
+  _skillName: Dash
   skillType: 2
-  cooldown: 2
-  damage: 0
-  range: 2
+  _cooldown: 2
+  _damage: 0
   dashDistance: 5

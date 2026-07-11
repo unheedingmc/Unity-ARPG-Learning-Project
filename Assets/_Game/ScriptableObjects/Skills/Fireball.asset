@@ -12,10 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2f4d591c6d2a97429fec96b906dd69f, type: 3}
   m_Name: Fireball
   m_EditorClassIdentifier: 
-  skillName: Fireball
+  _skillName: Fireball
   skillType: 1
-  cooldown: 0
-  range: 10
+  _cooldown: 0
   _damage: 30
   _throwDistance: 10
   _explosionRadius: 1

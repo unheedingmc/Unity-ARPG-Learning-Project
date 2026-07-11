@@ -1,68 +1,163 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
+[RequireComponent(typeof(PlayerController))]
 public class SkillController : MonoBehaviour
 {
+    [Header("Skill Bindings")]
+    [SerializeField] private Skill _attackSkill;
+    [FormerlySerializedAs("skill1")]
+    [SerializeField] private Skill _skill1;
+    [FormerlySerializedAs("skill2")]
+    [SerializeField] private Skill _skill2;
+    [FormerlySerializedAs("skill3")]
+    [SerializeField] private Skill _skill3;
+
+    [Header("Melee Animation Fallback")]
+    [SerializeField, Min(0f)] private float _impactFallbackTime = 0.3f;
+    [SerializeField, Min(0.1f)] private float _finishFallbackTime = 0.8f;
+
+    private readonly Dictionary<Skill, float> _nextUseTimes = new Dictionary<Skill, float>();
     private PlayerController _controller;
-
-    public Skill skill1;
-    public Skill skill2;
-    public Skill skill3;
-
-    private float _lastUseTime;
+    private Skill _pendingSkill;
+    private bool _pendingSkillExecuted;
+    private float _pendingSkillStartTime;
 
     private void Awake()
     {
         _controller = GetComponent<PlayerController>();
+        if (_controller == null)
+        {
+            Debug.LogError("SkillController requires a PlayerController.", this);
+            enabled = false;
+        }
     }
 
     private void Update()
     {
-        HandleSkills();
-    }
+        if (_controller == null || _controller.Input == null)
+            return;
 
-    private void HandleSkills()
-    {
+        UpdatePendingSkillFallback();
+
+        if (_pendingSkill != null)
+            return;
+
+        if (_controller.Input.AttackPressed)
+        {
+            TryStartSkill(_attackSkill, "Attack");
+            return;
+        }
+
         if (_controller.Input.Skill1Pressed)
-            TryUse(skill1);
+        {
+            TryStartSkill(_skill1, "Skill 1");
+            return;
+        }
 
         if (_controller.Input.Skill2Pressed)
-            TryUse(skill2);
+        {
+            TryStartSkill(_skill2, "Skill 2");
+            return;
+        }
 
         if (_controller.Input.Skill3Pressed)
-            TryUse(skill3);
+            TryStartSkill(_skill3, "Skill 3");
     }
 
-    private void TryUse(Skill skill)
+    private void TryStartSkill(Skill skill, string bindingName)
     {
         if (skill == null)
+        {
+            Debug.LogError($"SkillController has no skill assigned to {bindingName}.", this);
+            return;
+        }
+
+        if (_pendingSkill != null)
             return;
 
-        if (Time.time < _lastUseTime + skill.cooldown)
+        if (_controller.StateMachine == null)
+        {
+            Debug.LogError("SkillController requires PlayerStateMachine.", this);
+            return;
+        }
+
+        if (_controller.StateMachine.CurrentState == PlayerState.Dead ||
+            _controller.StateMachine.CurrentState == PlayerState.Hit ||
+            _controller.StateMachine.CurrentState == PlayerState.Attack)
             return;
 
-        _lastUseTime = Time.time;
+        if (_nextUseTimes.TryGetValue(skill, out float nextUseTime) && Time.time < nextUseTime)
+            return;
 
-        ExecuteSkill(skill);
+        if (skill.skillType != SkillType.Melee)
+        {
+            _nextUseTimes[skill] = Time.time + skill.Cooldown;
+            skill.Execute(_controller);
+            return;
+        }
+
+        if (_controller.Animation == null)
+        {
+            Debug.LogError("Melee skills require PlayerAnimation.", this);
+            return;
+        }
+
+        _pendingSkill = skill;
+        _pendingSkillExecuted = false;
+        _pendingSkillStartTime = Time.time;
+        _controller.StateMachine.ChangeState(PlayerState.Attack);
+
+        if (!_controller.Animation.PlayAttack())
+        {
+            _pendingSkill = null;
+            _controller.StateMachine.ChangeState(PlayerState.Idle);
+            return;
+        }
+
+        _nextUseTimes[skill] = Time.time + skill.Cooldown;
     }
 
-    private void ExecuteSkill(Skill skill)
+    private void UpdatePendingSkillFallback()
     {
-        _controller.StateMachine.ChangeState(PlayerState.Attack);
-        _controller.Animation.PlayAttack();
+        if (_pendingSkill == null)
+            return;
 
-        switch (skill.skillType)
+        float elapsedTime = Time.time - _pendingSkillStartTime;
+
+        if (!_pendingSkillExecuted && elapsedTime >= _impactFallbackTime)
+            ExecutePendingSkill();
+
+        float finishTime = Mathf.Max(_impactFallbackTime, _finishFallbackTime);
+        if (elapsedTime >= finishTime)
+            FinishCurrentSkill();
+    }
+
+    // Called by an Animation Event on the skill's impact/release frame.
+    public void ExecutePendingSkill()
+    {
+        if (_pendingSkill == null || _pendingSkillExecuted)
+            return;
+
+        _pendingSkillExecuted = true;
+        _pendingSkill.Execute(_controller);
+    }
+
+    // Called by an Animation Event at the end of the skill animation.
+    public void FinishCurrentSkill()
+    {
+        if (_pendingSkill == null)
+            return;
+
+        _pendingSkill = null;
+        _pendingSkillExecuted = false;
+
+        if (_controller != null &&
+            _controller.StateMachine != null &&
+            _controller.StateMachine.CurrentState == PlayerState.Attack)
         {
-            case SkillType.Melee:
-                skill.Execute(_controller);
-                break;
-
-            case SkillType.Projectile:
-                skill.Execute(_controller);
-                break;
-
-            case SkillType.Dash:
-                skill.Execute(_controller);
-                break;
+            _controller.StateMachine.ChangeState(PlayerState.Idle);
         }
     }
 }

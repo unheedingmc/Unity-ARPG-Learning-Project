@@ -1,79 +1,42 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class PlayerCombat : MonoBehaviour
 {
-    private PlayerController _controller;
-    private float _lastAttackTime;
+    [FormerlySerializedAs("enemyLayer")]
+    [SerializeField] private LayerMask _enemyLayer;
 
-    public LayerMask enemyLayer;
+    public LayerMask EnemyLayer => _enemyLayer;
 
-    private void Awake()
+    public void PerformMeleeHit(int damage, float range, float halfAngle, float knockback)
     {
-        _controller = GetComponent<PlayerController>();
-    }
+        Collider[] hits = Physics.OverlapSphere(
+            transform.position,
+            Mathf.Max(0f, range),
+            _enemyLayer,
+            QueryTriggerInteraction.Collide);
 
-    private void Update()
-    {
-        HandleAttack();
-    }
+        var damagedTargets = new HashSet<Health>();
 
-    private void HandleAttack()
-    {
-        if (!_controller.Input.AttackPressed)
-            return;
-
-        if (_controller.StateMachine.CurrentState == PlayerState.Attack)
-            return;
-
-        float cd = _controller.Data.attackCooldown;
-
-        if (Time.time < _lastAttackTime + cd)
-            return;
-
-        StartAttack();
-    }
-
-    private void StartAttack()
-    {
-        _lastAttackTime = Time.time;
-
-        _controller.StateMachine.ChangeState(PlayerState.Attack);
-        _controller.Animation.PlayAttack();
-
-        DoDamage();
-    }
-
-    private void DoDamage()
-    {
-        float range = _controller.Data.attackRange;
-        int damage = _controller.Data.attack;
-
-        Collider[] hits = Physics.OverlapSphere(transform.position, range, enemyLayer);
-
-        foreach (var hit in hits)
+        foreach (Collider hit in hits)
         {
-            Vector3 dir = (hit.transform.position - transform.position).normalized;
+            Health target = hit.GetComponentInParent<Health>();
+            if (target == null || !damagedTargets.Add(target))
+                continue;
 
-            float angle = Vector3.Angle(transform.forward, dir);
+            Vector3 direction = target.transform.position - transform.position;
+            direction.y = 0f;
 
-            // 🎯 扇形范围（120度）
-            if (angle < 60f)
-            {
-                Health h = hit.GetComponent<Health>();
+            if (direction.sqrMagnitude < 0.001f)
+                direction = transform.forward;
+            else
+                direction.Normalize();
 
-                DamageSystem.DealDamage(
-                    h,
-                    damage,
-                    dir,
-                    5f
-                );
-            }
+            if (Vector3.Angle(transform.forward, direction) > halfAngle)
+                continue;
+
+            DamageSystem.DealDamage(target, damage, direction, knockback);
         }
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, 2f);
     }
 }
